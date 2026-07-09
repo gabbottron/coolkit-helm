@@ -1,0 +1,28 @@
+{{- if .Values.keda.enabled -}}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "coolkit.fullname" . }}
+  labels:
+    {{- include "coolkit.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "coolkit.fullname" . }}
+  minReplicaCount: {{ .Values.keda.minReplicaCount }}
+  maxReplicaCount: {{ .Values.keda.maxReplicaCount }}
+  {{- with .Values.keda.pollingInterval }}
+  pollingInterval: {{ . }}
+  {{- end }}
+  {{- with .Values.keda.cooldownPeriod }}
+  cooldownPeriod: {{ . }}
+  {{- end }}
+  triggers:
+    - type: metrics-api
+      metadata:
+        url: {{ .Values.keda.metricsApi.url | quote }}
+        valueLocation: {{ .Values.keda.metricsApi.valueLocation | quote }}
+        targetValue: {{ .Values.keda.metricsApi.targetValue | quote }}
+        {{- with .Values.keda.metricsApi.activationTargetValue }}
+        activationTargetValue: {{ . | quote }}
+        {{- end }}
+{{- end }}

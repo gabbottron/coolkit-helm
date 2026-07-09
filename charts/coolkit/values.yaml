@@ -1,0 +1,82 @@
+replicaCount: 10
+
+image:
+  repository: gcr.io/example/coolkit
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+
+service:
+  type: ClusterIP
+  port: 8080
+  annotations: {}
+
+peerService:
+  annotations: {}
+
+observability:
+  port: 2345
+  healthPath: /healthz
+  metricsPath: /metrics
+
+resources:
+  requests:
+    cpu: "2"
+    memory: 4Gi
+  limits:
+    memory: 4Gi
+
+env: []
+
+database:
+  existingSecret: ""
+  urlKey: DATABASE_URL
+
+keda:
+  enabled: true
+  minReplicaCount: 10
+  maxReplicaCount: 100
+  pollingInterval: null
+  cooldownPeriod: null
+  metricsApi:
+    url: http://scaler.production.svc.cluster.local/estimate/coolkit
+    valueLocation: value
+    targetValue: "1"
+    activationTargetValue: ""
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 80%
+
+serviceMonitor:
+  enabled: false
+  labels: {}
+  interval: 30s
+  scrapeTimeout: 10s
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
