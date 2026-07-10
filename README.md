@@ -21,6 +21,19 @@ The chart deploys:
 
 Set `image.tag` to the immutable SHA tag being deployed.
 
+Local validation helpers are available through `make`:
+
+```sh
+make lint
+make template
+make check
+make install-help
+```
+
+`make check` requires access to a Kubernetes cluster with the KEDA CRDs
+installed because it creates/configures the target namespace and runs
+server-side dry-runs.
+
 ```sh
 helm template coolkit ./charts/coolkit \
   --namespace coolkit \
@@ -45,12 +58,15 @@ environment-specific values file or ArgoCD Application parameters.
 | `image.tag` | required | Immutable SHA image tag to deploy. |
 | `resources.requests.cpu` | `2` | CPU requested per pod. |
 | `resources.requests.memory` | `4Gi` | Memory requested per pod. |
+| `deployment.strategy.rollingUpdate.maxUnavailable` | `10%` | Limits unavailable pods during rollout. |
+| `deployment.strategy.rollingUpdate.maxSurge` | `10%` | Limits extra pods created during rollout. |
 | `keda.minReplicaCount` | `10` | Minimum coolkit instances. |
 | `keda.maxReplicaCount` | `100` | Maximum coolkit instances. |
 | `keda.metricsApi.url` | prompt-provided scaler URL | Metrics API endpoint for scaling. |
 | `keda.metricsApi.valueLocation` | `value` | JSON field KEDA reads from the scaler response. |
 | `database.existingSecret` | empty | Existing Secret containing the database URL. |
 | `serviceMonitor.enabled` | `false` | Enables Prometheus Operator scraping. |
+| `topologySpreadConstraints` | `[]` | Optional pod spreading rules for node/zone availability. |
 
 ## Database configuration
 

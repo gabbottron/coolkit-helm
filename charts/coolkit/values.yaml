@@ -1,5 +1,12 @@
 replicaCount: 10
 
+deployment:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 10%
+      maxSurge: 10%
+
 image:
   repository: gcr.io/example/coolkit
   tag: ""
@@ -42,6 +49,11 @@ observability:
   healthPath: /healthz
   metricsPath: /metrics
 
+startupProbe:
+  enabled: true
+  failureThreshold: 30
+  periodSeconds: 2
+
 resources:
   requests:
     cpu: "2"
@@ -80,3 +92,4 @@ serviceMonitor:
 nodeSelector: {}
 tolerations: []
 affinity: {}
+topologySpreadConstraints: []

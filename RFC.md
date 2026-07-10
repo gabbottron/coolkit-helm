@@ -89,6 +89,30 @@ Reasoning: memory limits protect the node from runaway memory usage. CPU limits
 can throttle high-throughput HTTP services and turn bursts into latency, so the
 default lets the scheduler reserve 2 CPU without imposing a hard CPU cap.
 
+### Rollout Strategy
+
+The Deployment uses an explicit rolling update strategy with `maxUnavailable:
+10%` and `maxSurge: 10%`.
+
+The Kubernetes default allows 25% unavailable and 25% surge. That may be fine
+for stateless services, but coolkit has a distributed in-memory cache, so
+changing too many pods at once could increase cache churn, rebalancing, reduced
+hit rate, or backend load. The chosen values are conservative defaults and
+should be tuned against actual cache membership behavior and available cluster
+capacity.
+
+The PDB and rollout strategy solve different problems: the PDB limits voluntary
+evictions, while the rollout strategy limits how aggressively the Deployment
+controller replaces pods during an application rollout.
+
+### Scheduling Spread
+
+The chart exposes `topologySpreadConstraints` but does not set a hard default.
+For a service running 10-100 replicas with 2 CPU and 4Gi memory per pod,
+production values should normally spread pods across nodes and, where
+available, zones to reduce correlated failure. The exact topology keys and
+strictness depend on the target cluster layout and capacity.
+
 ### Cloud SQL
 
 The chart does not create or manage Cloud SQL resources. It supports injecting a
@@ -105,9 +129,19 @@ existing GCP conventions.
 
 ### Observability
 
-The Deployment uses `/healthz` on the observability port for liveness and
-readiness. The normal Service exposes both the HTTP and observability ports
-inside the cluster.
+The Deployment uses `/healthz` on the observability port for startup, liveness,
+and readiness. A startup probe gives the service time to initialize database
+connections, warm up, and join cache membership before liveness restarts are
+allowed.
+
+Using the same endpoint for liveness and readiness is an assumption based on the
+prompt. Ideally, readiness should reflect whether the pod can serve traffic,
+including required cache/database dependencies, while liveness should indicate
+only whether the process needs restarting. If `/healthz` cannot express both
+semantics safely, coolkit should expose separate endpoints.
+
+The normal Service exposes both the HTTP and observability ports inside the
+cluster.
 
 `ServiceMonitor` is disabled by default because it requires the Prometheus
 Operator CRDs to exist in the target cluster. When enabled, it scrapes `/metrics`
@@ -161,6 +195,10 @@ it previously ran.
 The PDB defaults to `minAvailable: 80%`, which allows voluntary disruption while
 keeping most replicas available. Node maintenance still needs enough spare
 cluster capacity to reschedule pods with 2 CPU and 4Gi requests.
+
+The PDB protects against voluntary eviction, but it is not a substitute for a
+conservative Deployment rollout strategy and does not protect against sudden
+node failure.
 
 ### Scaling Failure Modes
 
